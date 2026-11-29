@@ -4,6 +4,10 @@ SensorFusion estimates position and orientation using odometry and IMU measureme
 
 PlatformIO environments: `SensorFusionTarget` and `SensorFusionSim`.
 
+## Robot identification
+
+The robot name must match the SpaceShipRadar ID used in the MQTT topic `ssr/<id>` (see requirement UI-104). SpaceShipRadar currently publishes with ID `0`, so configure the robot name as `0`.
+
 ## Context
 
 ![SensorFusion context](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/BlueAndi/DroidControlShip/main/doc/applications/SensorFusion/Context.puml)

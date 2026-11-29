@@ -140,7 +140,7 @@ Start-Process -FilePath $webotsController `
     -ArgumentList @(
     "--robot-name=ZumoComSystem",
     "--stdout-redirect", $DCS_LineFollowerSensorFusionSim,
-    "--cfgFilePath", "../../../data/config/config_zumo0.json",
+    "--cfgFilePath", "../../../data/config/config_sensor_fusion.json",
     "--serialRxCh", "4",
     "--serialTxCh", "3",
     "-v"

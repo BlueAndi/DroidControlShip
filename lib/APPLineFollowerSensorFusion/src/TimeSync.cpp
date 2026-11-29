@@ -206,10 +206,10 @@ void TimeSync::onHostTimeSyncResponse(uint32_t seq, int64_t t1EspMs, int64_t t2H
     /* T3 = t3HostMs  (Host) */
     /* T4 = t4EspMs   (ESP) */
     LOG_INFO("Host sync: seq=%u", static_cast<unsigned>(seq));
-    LOG_INFO("t1=%lls ms", t1EspMs);
-    LOG_INFO("t2=%lls ms", t2HostMs);
-    LOG_INFO("t3=%lls ms", t3HostMs);
-    LOG_INFO("t4=%lls ms", t4EspMs);
+    LOG_INFO("t1=%lld ms", static_cast<long long>(t1EspMs));
+    LOG_INFO("t2=%lld ms", static_cast<long long>(t2HostMs));
+    LOG_INFO("t3=%lld ms", static_cast<long long>(t3HostMs));
+    LOG_INFO("t4=%lld ms", static_cast<long long>(t4EspMs));
 
     const int64_t d1 = t2HostMs - t1EspMs;
     const int64_t d2 = t3HostMs - t4EspMs;
@@ -256,9 +256,12 @@ void TimeSync::onTimeSyncResponse(const TimeSyncResponse& rsp)
     /* RTT estimation. */
     const uint32_t rtt_ms = static_cast<uint32_t>(delta_local - delta_zumo);
 
-    /* Offset Zumo->ESP: ((t2 - t1) + (t3 - t4)) / 2 */
-    const int64_t d1         = static_cast<int64_t>(rsp.t2_ms - m_pendingT1_32);
-    const int64_t d2         = static_cast<int64_t>(rsp.t3_ms - t4_32);
+    /* Offset Zumo->ESP: ((t2 - t1) + (t3 - t4)) / 2.
+     * Subtraction wraps modulo 2^32; interpret each delta as signed.
+     * This is unambiguous when the true delta is within +/- 2^31 ms.
+     */
+    const int64_t d1         = static_cast<int32_t>(rsp.t2_ms - m_pendingT1_32);
+    const int64_t d2         = static_cast<int32_t>(rsp.t3_ms - t4_32);
     const int64_t offset_est = (d1 + d2) / 2;
 
     m_lastAcceptedRttMs = rtt_ms;
