@@ -1,7 +1,12 @@
 @echo off
 
 set PATH=%PATH%;
-set WEBOTS_CONTROLLER="%WEBOTS_HOME%\msys64\mingw64\bin\webots-controller.exe"
+rem Webots R2027a and later use the ucrt64 environment, older versions mingw64.
+if exist "%WEBOTS_HOME%\msys64\ucrt64\bin\webots-controller.exe" (
+    set WEBOTS_CONTROLLER="%WEBOTS_HOME%\msys64\ucrt64\bin\webots-controller.exe"
+) else (
+    set WEBOTS_CONTROLLER="%WEBOTS_HOME%\msys64\mingw64\bin\webots-controller.exe"
+)
 set PROGRAM_NAME=program.exe
 set CONVOY_LEADER_PROGRAM_PATH=.pio\build\ConvoyLeaderSim
 set CONVOY_FOLLOWER_PROGRAM_PATH=.pio\build\ConvoyFollowerSim

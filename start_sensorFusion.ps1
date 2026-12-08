@@ -81,7 +81,11 @@ $RadonUlzer_Settings = Join-Path $RadonUlzerRepo "settings\settings.json"
 
 # Path to webots-controller
 if (-not $env:WEBOTS_HOME) { throw "WEBOTS_HOME is not set." }
-$webotsController = Join-Path $env:WEBOTS_HOME "msys64\mingw64\bin\webots-controller.exe"
+# Webots R2027a and later use the ucrt64 environment, older versions mingw64.
+$webotsController = Join-Path $env:WEBOTS_HOME "msys64\ucrt64\bin\webots-controller.exe"
+if (-not (Test-Path $webotsController)) {
+    $webotsController = Join-Path $env:WEBOTS_HOME "msys64\mingw64\bin\webots-controller.exe"
+}
 
 # Validate
 Assert-Exists $RadonUlzer_RemoteControlSim "RemoteControlSim program.exe"

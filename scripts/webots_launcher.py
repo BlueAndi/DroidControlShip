@@ -66,9 +66,24 @@ if WEBOTS_HOME is None:
 if OS_PLATFORM_TYPE == OS_PLATFORM_TYPE_WIN:
 
     WEBOTS_HOME = WEBOTS_HOME.replace('\\', '/')
-    WEBOTS_CONTROLLER = "\""
-    WEBOTS_CONTROLLER += f"{WEBOTS_HOME}/msys64/mingw64/bin/webots-controller.exe"
-    WEBOTS_CONTROLLER += "\""
+
+    # Webots R2027a and later use the ucrt64 environment, older versions mingw64.
+    WEBOTS_CONTROLLER_CANDIDATES = [
+        f"{WEBOTS_HOME}/msys64/ucrt64/bin/webots-controller.exe",
+        f"{WEBOTS_HOME}/msys64/mingw64/bin/webots-controller.exe"
+    ]
+    WEBOTS_CONTROLLER_PATH = next(
+        (path for path in WEBOTS_CONTROLLER_CANDIDATES if os.path.isfile(path)),
+        None
+    )
+
+    if WEBOTS_CONTROLLER_PATH is None:
+        print("webots-controller.exe not found. Searched in:")
+        for path in WEBOTS_CONTROLLER_CANDIDATES:
+            print(f"  {path}")
+        sys.exit(1)
+
+    WEBOTS_CONTROLLER = f"\"{WEBOTS_CONTROLLER_PATH}\""
     PROGRAM_NAME = "${PROGNAME}.exe"
 
 elif OS_PLATFORM_TYPE == OS_PLATFORM_TYPE_LINUX:
@@ -98,6 +113,16 @@ WEBOTS_LAUNCHER_CMD = WEBOTS_CONTROLLER + ' '\
 # Functions
 ################################################################################
 
+def _get_ipc_dir():
+    """Return the directory where Webots registers the IPC extern controller slots."""
+    import getpass
+    import tempfile
+
+    if OS_PLATFORM_TYPE == OS_PLATFORM_TYPE_WIN:
+        return os.path.join(tempfile.gettempdir(), "webots-1234", "ipc")
+    return f"/tmp/webots/{getpass.getuser()}/1234/ipc"
+
+
 def _abort_missing_slot(protocol, ip, robot_name):
     """Check the robot has an extern slot in Webots, print a clear error and exit if not."""
     import socket
@@ -113,13 +138,12 @@ def _abort_missing_slot(protocol, ip, robot_name):
               "make sure the correct world is loaded.")
         return
 
-    import getpass
-    ipc_dir = f"/tmp/webots/{getpass.getuser()}/1234/ipc"
+    ipc_dir = _get_ipc_dir()
     if not os.path.isdir(ipc_dir):
         print("Error: Webots is not running or no world is loaded.")
         raise SystemExit(1)
 
-    ipc_socket = f"{ipc_dir}/{robot_name}/extern"
+    ipc_socket = os.path.join(ipc_dir, robot_name, "extern")
     if not os.path.exists(ipc_socket):
         available = [n for n in os.listdir(ipc_dir)
                      if os.path.exists(os.path.join(ipc_dir, n, "extern"))]
@@ -128,6 +152,10 @@ def _abort_missing_slot(protocol, ip, robot_name):
         print(f"       Available extern slots: {slots}")
         print("       Load a world where the robot has controller \"<extern>\".")
         raise SystemExit(1)
+
+    # On Windows the extern file is only a marker, the connection uses named pipes.
+    if OS_PLATFORM_TYPE == OS_PLATFORM_TYPE_WIN:
+        return
 
     try:
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
